@@ -1,6 +1,6 @@
 (documentation
 	(package simple_httpd)
-	(mld_files index vfs_pack template))
+	(mld_files index vfs_pack template caching))
 
 (rule
   (targets index.mld)

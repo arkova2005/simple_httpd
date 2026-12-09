@@ -70,7 +70,8 @@ let parse s =
   let dirs = String.split_on_char ',' s in
   List.fold_left (fun acc raw ->
       let name, arg = parse_directive raw in
-      match name with
+      if name = "" then acc  (* skip empty directives *)
+      else match name with
       | "max-age" ->
          let v = match arg with Some s -> parse_int s | None -> None in
          { acc with max_age = v }

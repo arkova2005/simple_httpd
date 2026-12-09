@@ -1,0 +1,102 @@
+{0 Caching system}
+
+The {!Simple_httpd} library includes a built-in HTTP caching system
+that implements {^{:https://tools.ietf.org/html/rfc9111} RFC 9111}
+(HTTP Caching).
+
+{1 Modules}
+
+{2 {!Simple_httpd.CacheControl}}
+
+Parsing and generation of the {v Cache-Control v} header per RFC 9111 §5.2.
+Supports all standard directives:
+- {v max-age v}, {v s-maxage v}
+- {v no-cache v}, {v no-store v}, {v private v}, {v public v}
+- {v must-revalidate v}, {v proxy-revalidate v}, {v no-transform v}
+- Unknown directives preserved as extensions
+
+Also includes an {!Simple_httpd.CacheControl.Expires} sub-module for
+parsing and generating the {v Expires v} header.
+
+{2 {!Simple_httpd.ETag}}
+
+ETag generation, parsing and conditional request evaluation per
+RFC 9110 §8.8.3 and §13.2.2.
+
+Features:
+- Strong and weak ETags ({v "x" v} / {v W/"x" v})
+- List parsing for {v If-None-Match v} and {v If-Match v}
+- Hash-based generation (MD5, SHA1, SHA256) via {!Digestif}
+- Incremental hasher for streaming content
+- Full conditional request evaluation (304, 412)
+
+{2 {!Simple_httpd.ResponseCache}}
+
+Thread-safe in-memory response cache using sharded {!Atomic.t} storage.
+
+Features:
+- Sharded by configurable number (default 16)
+- TTL with heuristic freshness lifetime
+- LRU eviction by {v max_bytes v} and {v max_entries v}
+- {v Vary v} header support with Accept-Encoding normalization
+- Tag-based and URL-based invalidation
+- Glob pattern matching for batch invalidation
+- Statistics (hits, misses, hit rate, etc.)
+
+{2 {!Simple_httpd.CacheFilter}}
+
+Route filter integrating the cache into request handling.
+
+Features:
+- Caches GET/HEAD responses
+- Early return on cache hit via {!Simple_httpd.Filter.Reply}
+- Configurable policy per route (Auto, Bypass, Override)
+- Request bypass for Authorization, Cookie, Range
+- Stream tap for caching chunked responses
+- Revalidation from stale entries
+- Write-invalidation filter for PUT/DELETE routes
+
+{1 Usage}
+
+{2 Basic setup}
+
+{[let cache = ResponseCache.create ()
+let cache_filter = CacheFilter.filter ~cache ()
+let server = Server.create ... in
+Server.add_route_handler ~meth:GET server ~filter:cache_filter
+  Route.(exact "hello" @/ return)
+  (fun _req -> Response.make_string "Hello, cached world!");
+Server.run server]}
+
+{2 With compression}
+
+When combining with {!Simple_httpd.Camlzip}, use {!Simple_httpd.Filter.compose_cross}
+with camlzip on the inside:
+
+{[let cache = ResponseCache.create ()
+let cache_filter = CacheFilter.filter ~cache ()
+let zip_filter = Camlzip.filter ~compress_above:1024 ()
+let combined = Filter.compose_cross zip_filter cache_filter in
+Server.add_route_handler ~meth:GET server ~filter:combined
+  Route.(exact "page" @/ return)
+  (fun _req -> Response.make_string "(large response)");
+]}
+
+This ensures that cached responses store the compressed representation,
+and the cache key includes the normalized Accept-Encoding for Vary matching.
+
+{2 With Dir}
+
+{[let cache = ResponseCache.create ()
+let cache_filter = CacheFilter.filter ~cache ()
+let vfs = Vfs.make ~top_dir:"/var/www" () in
+Dir.add_vfs server ~filter:cache_filter ~vfs:vfs ~prefix:"files"]}
+
+{1 Early return mechanism}
+
+The {!Simple_httpd.Filter.Reply} exception allows a filter to short-circuit
+the handler and return a response directly. This is used by {!Simple_httpd.CacheFilter}
+to serve cached responses without invoking the handler.
+
+The exception is caught in {!Simple_httpd.Server.handle_client_} alongside
+{!Simple_httpd.Headers.Bad_req}.

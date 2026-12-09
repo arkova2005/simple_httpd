@@ -30,6 +30,12 @@
   (modules minimal)
   (libraries simple_httpd))
 
+(executable
+  (name caching)
+  (flags :standard -warn-error -a+8)
+  (modules caching)
+  (libraries simple_httpd unix))
+
 (rule
   (targets test_output.txt)
   (deps (:script ./run_test.sh) ./sse_client.exe ./sse_server.exe)

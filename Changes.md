@@ -25,6 +25,18 @@ Author: Christophe Raffalli
 Author: Christophe Raffalli
     Manage in Dir module (and therefore VFS) the header If-Modified-Since
 
+Author: OpenCode Agent
+    Add HTTP caching system:
+    - CacheControl: parse/generate Cache-Control headers per RFC 9111 §5.2
+    - ETag: generate, parse and validate ETags per RFC 9110 §13.2.2
+    - ResponseCache: thread-safe in-memory response cache with shards,
+      TTL, LRU eviction, Vary support, and tag-based invalidation
+    - CacheFilter: Route.Filter.t integrating the cache into routes,
+      with early-return via Filter.Reply exception
+    - Dir: fix If-Modified-Since comparison, add Last-Modified header,
+      include proper headers on 304 responses
+    - X-Cache: add nonstandard header for cache status reporting
+
 ## Initial announce (tag 1.0-alpha2)
 
 I am pleased to announce the first alpha release of Simple_httpd, available on

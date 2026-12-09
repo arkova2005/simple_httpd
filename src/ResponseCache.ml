@@ -83,6 +83,14 @@ let vary_matches entry_vary req_headers =
       expected = actual
     ) entry_vary
 
+(** Check if two Vary specifications are structurally equal.
+    Used to determine if a new entry replaces an existing variant. *)
+let vary_equal v1 v2 =
+  List.length v1 = List.length v2
+  && List.for_all (fun (h1, e1) ->
+      List.exists (fun (h2, e2) -> Headers.eq h1 h2 && e1 = e2) v2
+    ) v1
+
 (* --- Freshness --- *)
 
 let is_fresh entry config =
@@ -239,17 +247,22 @@ let find t key ~req_headers =
      Atomic.incr t.misses;
      `Miss
   | Some variants ->
-     (* Find the first variant whose Vary matches *)
-     let rec search = function
+     (* Find the best matching variant: prefer specific Vary over catch-all.
+        Variants with non-empty Vary are checked first; then fall back to
+        the catch-all (empty Vary) variant. *)
+     let rec search_specific = function
        | [] -> None
        | e :: rest ->
-          if vary_matches e.vary req_headers then Some e
-          else search rest
+          if e.vary <> [] && vary_matches e.vary req_headers then Some e
+          else search_specific rest
      in
-     match search variants with
-     | None ->
-        Atomic.incr t.misses;
-        `Miss
+     let rec search_catchall = function
+       | [] -> None
+       | e :: rest ->
+          if e.vary = [] then Some e
+          else search_catchall rest
+     in
+     match search_specific variants with
      | Some e ->
         Atomic.set e.last_access (t.config.now ());
         if is_fresh e t.config then (
@@ -259,6 +272,20 @@ let find t key ~req_headers =
           Atomic.incr t.hits;
           `Stale e
         )
+     | None ->
+        match search_catchall variants with
+        | Some e ->
+           Atomic.set e.last_access (t.config.now ());
+           if is_fresh e t.config then (
+             Atomic.incr t.hits;
+             `Fresh e
+           ) else (
+             Atomic.incr t.hits;
+             `Stale e
+           )
+        | None ->
+           Atomic.incr t.misses;
+           `Miss
 
 let add t key ?(tags = []) entry =
   let shard = shard_of_key t key in
@@ -277,7 +304,7 @@ let add t key ?(tags = []) entry =
         let new_variants =
           let replaced = ref false in
           let variants = List.map (fun e ->
-              if vary_matches e.vary entry.vary then (
+              if vary_equal e.vary entry.vary then (
                 replaced := true;
                 entry
               ) else e

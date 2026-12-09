@@ -181,3 +181,31 @@
   (package simple_httpd)
   (enabled_if (= %{system} "linux"))
   (action (diff process-stress.expect process-stress)))
+
+;cache unit tests
+(executable
+  (name cache_tests)
+  (flags :standard -warn-error -a+8)
+  (modules cache_tests)
+  (libraries simple_httpd unix))
+
+(rule
+  (alias runtest)
+  (package simple_httpd)
+  (action (run ./cache_tests.exe)))
+
+;cache integration test
+(rule
+  (targets cache-test-out)
+  (deps (:bin ../examples/caching.exe) cache_test.sh)
+  (locks /port)
+  (enabled_if (= %{system} "linux"))
+  (package simple_httpd)
+  (action (with-stdout-to %{targets}
+                          (run ./cache_test.sh %{bin}))))
+
+(rule
+  (alias runtest)
+  (package simple_httpd)
+  (enabled_if (= %{system} "linux"))
+  (action (diff cache-test.expect cache-test-out)))

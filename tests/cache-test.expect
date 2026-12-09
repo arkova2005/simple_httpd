@@ -1,0 +1,25 @@
+=== Test 1: First request (MISS) ===
+=== Test 2: Second request (HIT) ===
+=== Test 3: Dynamic page ===
+Dynamic page generated at
+=== Test 4: Cache stats ===
+hits: 1
+misses: 1
+stores: 1
+evictions: 0
+invalidations: 0
+entries: 1
+bytes:
+hit_rate: 0.50
+=== Test 5: Invalidate ===
+Cache invalidated at
+=== Test 6: Cache stats after invalidation ===
+hits: 1
+misses: 1
+stores: 1
+evictions: 0
+invalidations: 1
+entries: 1
+bytes:
+hit_rate: 0.50
+=== Integration tests complete ===
