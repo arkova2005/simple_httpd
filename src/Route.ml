@@ -173,6 +173,10 @@ type 'a treatment = Output.t ->
 module Filter = struct
   type 'a t = 'a Request.t -> 'a Request.t * (Response.t -> Response.t)
 
+  exception Reply of Response.t
+  (** Raised by a filter to short-circuit the handler and return an
+      early response. Handled in {!Server.handle_client_}. *)
+
   let decode_request : ('a -> 'a) -> (Headers.t -> Headers.t) -> 'a t =
     (* turn it into a middleware *)
     fun tb th req ->

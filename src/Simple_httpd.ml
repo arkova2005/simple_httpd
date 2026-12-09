@@ -78,3 +78,5 @@ module CacheControl = CacheControl
 module ETag = ETag
 
 module ResponseCache = ResponseCache
+
+module CacheFilter = CacheFilter

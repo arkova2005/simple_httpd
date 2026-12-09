@@ -53,6 +53,10 @@ val to_string : _ t -> string
 module Filter : sig
   type 'a t = 'a Request.t -> 'a Request.t * (Response.t -> Response.t)
 
+  exception Reply of Response.t
+  (** Raised by a filter to short-circuit the handler and return an
+      early response. Handled in {!Server.handle_client_}. *)
+
   val decode_request : ('a -> 'a) -> (Headers.t -> Headers.t)
                        -> 'a t
   (** helper to create a t transforming only the request. *)

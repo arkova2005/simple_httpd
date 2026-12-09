@@ -983,6 +983,10 @@ end
 module Filter : sig
   type 'a t = 'a Request.t -> 'a Request.t * (Response.t -> Response.t)
 
+  exception Reply of Response.t
+  (** Raised by a filter to short-circuit the handler and return an
+      early response. *)
+
   val decode_request : ('a -> 'a) -> (Headers.t -> Headers.t)
                        -> 'a t
   (** helper to create a filter transforming only the request. *)
@@ -2009,6 +2013,42 @@ module ResponseCache : sig
 
   val stats : t -> stats
   (** Cache statistics. *)
+end
+
+(** {1 Cache filter for HTTP caching} *)
+module CacheFilter : sig
+  (** {1 Cache filter}
+
+      A {{!Route.Filter.t} filter} that caches GET/HEAD responses
+      and invalidates URLs on writes. *)
+
+  type policy =
+    | Auto
+    | Bypass
+    | Override of {
+        ttl : float option;
+        public : bool;
+        tags : string list;
+      }
+  (** Cache policy for a route. *)
+
+  val filter :
+    ?cache:ResponseCache.t ->
+    ?policy:(Input.t Request.t -> policy) ->
+    ?rules:(string * policy) list ->
+    ?ignore_cookies:bool ->
+    ?honor_request_cc:bool ->
+    ?cache_streams_up_to:int ->
+    unit ->
+    Input.t Filter.t
+  (** Create a cache filter. *)
+
+  val invalidating :
+    ?cache:ResponseCache.t ->
+    ?tags:string list ->
+    unit ->
+    Input.t Filter.t
+  (** Create a filter for write routes that invalidates on success. *)
 end
 
 (** {1 ETag header handling} *)
