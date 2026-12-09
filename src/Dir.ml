@@ -353,26 +353,35 @@ let add_vfs_ ?addresses ?(filter=(fun x -> (x, fun r -> r)))
            match info.mtime with
            | None -> None, false
            | Some t ->
-              let mtime_str = Printf.sprintf "\"%.4f\"" t in
+              let mtime_str = Printf.sprintf "\"%.0f\"" t in
               let may_cache =
                 match Request.get_header req Headers.If_None_Match with
-                | Some mtime -> mtime = mtime_str
+                | Some inm -> inm = mtime_str
                 | None ->
                 match Request.get_header req Headers.If_Modified_Since with
                 | Some str ->
-                   (try Util.date_to_epoch str <= t with
+                   (try floor t <= Util.date_to_epoch str with
                       _ -> false)
                 | None -> false
               in
          (Some (t, mtime_str), may_cache)
         in
-        if may_cache then Response.make_raw ~code:not_modified "" else
+        if may_cache then
+          let hdrs = match mtime with
+            | None -> []
+            | Some (t, mtime_str) ->
+               [Headers.ETag, mtime_str;
+                Headers.Last_Modified, Util.date_of_epoch t;
+                Headers.Cache_Control, "public,no-cache"]
+          in
+          Response.make_raw ~headers:hdrs ~code:not_modified ""
+        else
         let cache_control h =
           match mtime with
           | None -> (Headers.Cache_Control, "no-store") :: h
-          | Some (mtime, mtime_str) ->
+          | Some (t, mtime_str) ->
              Headers.((ETag, mtime_str)
-                      :: (Age, (string_of_float (Request.start_time req -. mtime)))
+                      :: (Last_Modified, Util.date_of_epoch t)
                       :: (Cache_Control, "public,no-cache")
                       :: h)
         in
@@ -398,7 +407,9 @@ let add_vfs_ ?addresses ?(filter=(fun x -> (x, fun r -> r)))
              let fd = Unix.openfile fz [O_RDONLY] 0 in
              Response.make_raw_file
                ~headers:(cache_control (
-                         (Headers.Content_Encoding, "deflate"):: info.headers))
+                         (Headers.Content_Encoding, "deflate")
+                         :: (Headers.Vary, "Accept-Encoding")
+                         :: info.headers))
                ~code:ok size (Util.Sfd.make fd)
           | Path(f, _) ->
              let fd = Unix.openfile f [O_RDONLY] 0 in
@@ -415,7 +426,9 @@ let add_vfs_ ?addresses ?(filter=(fun x -> (x, fun r -> r)))
           | String(_, Some sz) when deflate ->
              Response.make_raw
                ~headers:(cache_control
-                         Headers.((Content_Encoding, "deflate") :: info.headers))
+                         (Headers.(Content_Encoding, "deflate")
+                          :: (Vary, "Accept-Encoding")
+                          :: info.headers))
                ~code:ok sz
           | String(s, _) ->
              Response.make_raw

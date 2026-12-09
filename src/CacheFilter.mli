@@ -46,7 +46,16 @@ val filter :
       Default: 256 KB. Streams larger than this are not cached.
 
     The filter is a {{!Route.Filter.compose_cross}cross filter} and should be
-    the outermost filter on the route. *)
+    the outermost filter on the route.
+
+    When combining with {!Simple_httpd_camlzip.Simple_httpd_camlzip.filter},
+    use {!Route.Filter.compose_cross} with camlzip on the inside:
+    {[
+      Filter.compose_cross Simple_httpd_camlzip.filter (cache_filter ~cache ())
+    ]}
+    This way the cached entry stores the already-compressed representation,
+    and the cache key includes the normalized Accept-Encoding for proper Vary
+    matching. *)
 
 val invalidating :
   ?cache:ResponseCache.t ->
