@@ -72,3 +72,7 @@ module Auth = Auth
 module Status = Status
 
 module Host = Host
+
+module CacheControl = CacheControl
+
+module ETag = ETag

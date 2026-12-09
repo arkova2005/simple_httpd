@@ -35,7 +35,9 @@ let extra = [
   ["X-Forwarded-For"; "nonstandard"; "";
    "Added by Proxy, list of addresses"];
   ["X-Real-IP"; "nonstandard"; "";
-   "Added by Proxy, original addresses"]]
+   "Added by Proxy, original addresses"];
+  ["X-Cache"; "nonstandard"; "";
+   "Cache status: HIT, MISS, etc."]]
 
 
 let lines = List.rev (fn extra)

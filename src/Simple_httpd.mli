@@ -1861,3 +1861,117 @@ module Host : sig
                      (module Server.Parameters) -> (module Host) list -> unit
   (** start a server with the given list of Host *)
 end
+
+(** {1 Cache-Control header parsing and generation} *)
+module CacheControl : sig
+  (** {1 Cache-Control header parsing and generation}
+
+      Implements parsing and generation of the Cache-Control header
+      per {{:https://tools.ietf.org/html/rfc9111#section-5.2}RFC 9111 §5.2}. *)
+
+  type t = {
+    max_age : int option;
+    s_maxage : int option;
+    no_cache : bool;
+    no_store : bool;
+    private_ : bool;
+    public : bool;
+    must_revalidate : bool;
+    proxy_revalidate : bool;
+    no_transform : bool;
+    extensions : (string * string option) list;
+  }
+  (** Representation of Cache-Control directives.
+      Unknown directives are preserved in [extensions]. *)
+
+  val empty : t
+  (** Empty Cache-Control (no directives). *)
+
+  val parse : string -> t
+  (** Parse a single Cache-Control header value.
+      Handles case-insensitive directive names, quoted values,
+      duplicates, garbage/overflow numbers, and field lists. *)
+
+  val to_string : t -> string
+  (** Serialize to a stable-order Cache-Control string. *)
+
+  val of_headers : Headers.t -> t
+  (** Merge all [Cache-Control] header values and [Pragma: no-cache]. *)
+
+  val set_in : t -> Headers.t -> Headers.t
+  (** Set the [Cache-Control] header in a header list. *)
+
+  module Expires : sig
+    val parse : string -> float option
+    (** Parse an [Expires] header value (IMF-fixdate).
+        Returns [None] if the date is invalid. *)
+
+    val to_string : float -> string
+    (** Format a Unix timestamp as an IMF-fixdate [Expires] value. *)
+
+    val set_in : float -> Headers.t -> Headers.t
+    (** Set the [Expires] header from a Unix timestamp. *)
+  end
+
+  val freshness_lifetime : shared:bool -> t -> headers:Headers.t -> float option
+  (** Compute the freshness lifetime per RFC 9111 §4.2.1:
+      [s-maxage] (shared) > [max-age] > [Expires] − [Date]
+      > heuristic (10% of ([Date] − [Last-Modified])). *)
+
+  val is_storable : shared:bool -> t -> bool
+  (** Decide whether a response with the given Cache-Control is storable.
+      [no-store] and [private] for shared caches are not storable. *)
+end
+
+(** {1 ETag header handling} *)
+module ETag : sig
+  (** {1 ETag header handling}
+
+      Implements ETag generation, parsing and conditional request evaluation
+      per {{:https://tools.ietf.org/html/rfc9110#section-8.8.3}RFC 9110 §8.8.3}
+      and {{:https://tools.ietf.org/html/rfc9110#section-13.2.2}RFC 9110 §13.2.2}. *)
+
+  type t = {
+    weak : bool;
+    value : string;
+  }
+  (** An ETag: either strong or weak. *)
+
+  val strong : string -> t
+  (** Build a strong ETag from a value. *)
+
+  val weak : string -> t
+  (** Build a weak ETag from a value. *)
+
+  val parse : string -> t option
+  (** Parse a single ETag: [{|"x"|}] or [{|W/"x"|}]. *)
+
+  val parse_list : string -> [`Any | `Tags of t list]
+  (** Parse an [If-None-Match] or [If-Match] header value. *)
+
+  val to_string : t -> string
+  (** Serialize an ETag. *)
+
+  val strong_equal : t -> t -> bool
+  (** Strong comparison: both tags must be strong and have the same value. *)
+
+  val weak_equal : t -> t -> bool
+  (** Weak comparison: values must match, weakness is ignored. *)
+
+  type algo = MD5 | SHA1 | SHA256
+  (** Hash algorithm for generating ETags from content. *)
+
+  val of_string : ?algo:algo -> ?weak:bool -> string -> t
+  (** Generate an ETag by hashing a string (hex-encoded). *)
+
+  val hasher : ?algo:algo -> unit -> (string -> unit) * (unit -> t)
+  (** Create an incremental hasher for streaming content. *)
+
+  type verdict = Proceed | Not_modified | Precondition_failed
+  (** Result of conditional request evaluation. *)
+
+  val evaluate :
+    meth:Method.t -> req_headers:Headers.t ->
+    etag:t option -> last_modified:float option -> exists:bool -> verdict
+  (** Evaluate conditional headers per RFC 9110 §13.2.2. *)
+end
