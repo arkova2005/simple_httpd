@@ -76,3 +76,5 @@ module Host = Host
 module CacheControl = CacheControl
 
 module ETag = ETag
+
+module ResponseCache = ResponseCache

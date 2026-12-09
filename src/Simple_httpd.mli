@@ -1923,6 +1923,94 @@ module CacheControl : sig
       [no-store] and [private] for shared caches are not storable. *)
 end
 
+(** {1 Response cache} *)
+module ResponseCache : sig
+  (** {1 Response cache}
+
+      Thread-safe in-memory HTTP response cache with sharded {{!Atomic.t} Atomic}
+      storage, TTL, LRU eviction, Vary support, and tag-based invalidation. *)
+
+  type key = {
+    host : string;
+    path : string;
+  }
+  (** Cache key: host and path (with query sorted). *)
+
+  type entry = {
+    code : Response_code.t;
+    headers : Headers.t;
+    body : string;
+    stored_at : float;
+    initial_age : float;
+    etag : ETag.t option;
+    last_modified : float option;
+    cc : CacheControl.t;
+    vary : (Headers.header * string) list;
+    tags : string list;
+    size : int;
+    last_access : float Atomic.t;
+  }
+  (** A cached response entry. *)
+
+  type config = {
+    max_bytes : int;
+    max_entries : int;
+    max_entry_bytes : int;
+    shards : int;
+    now : unit -> float;
+    shared : bool;
+  }
+  (** Cache configuration. *)
+
+  val default_config : config
+  (** Default configuration. *)
+
+  type t
+  (** The cache instance. *)
+
+  val make_key : host:string -> string -> key
+  (** Build a cache key from host and path with sorted query. *)
+
+  val create : ?config:config -> unit -> t
+  (** Create a new response cache. *)
+
+  val find : t -> key -> req_headers:Headers.t ->
+    [`Fresh of entry | `Stale of entry | `Miss]
+  (** Look up a cached response. *)
+
+  val add : t -> key -> ?tags:string list -> entry -> unit
+  (** Add or replace a cached response. *)
+
+  val invalidate_url : t -> key -> unit
+  (** Invalidate all Vary variants for a URL. *)
+
+  val invalidate_pattern : t -> string -> int
+  (** Invalidate URLs matching a glob pattern ([*], [?]). *)
+
+  val invalidate_tag : t -> string -> int
+  (** Invalidate all entries with the given tag. *)
+
+  val clear : t -> unit
+  (** Remove all entries. *)
+
+  val purge_expired : t -> unit
+  (** Remove expired entries. *)
+
+  type stats = {
+    hits : int;
+    misses : int;
+    stores : int;
+    evictions : int;
+    invalidations : int;
+    entries : int;
+    bytes : int;
+    hit_rate : float;
+  }
+
+  val stats : t -> stats
+  (** Cache statistics. *)
+end
+
 (** {1 ETag header handling} *)
 module ETag : sig
   (** {1 ETag header handling}
