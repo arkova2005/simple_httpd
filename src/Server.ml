@@ -315,6 +315,16 @@ let handle_client_ (self:t) (client:Async.client) : unit =
          handler oc req ~resp;
          if client.cont then Async.yield ()
        with
+       | Route.Filter.Reply r ->
+          log (Req 0) (fun k ->
+              k "%S from %s response %d after %fms (cached)"
+                req.path
+                client.peer
+                (r.code :> int)
+                (1e3 *. (Unix.gettimeofday () -. req.start_time)));
+          (try Response.output_ (Request.meth req) oc r
+           with Sys_error _ | Unix.Unix_error _ -> ());
+          if client.cont then Async.yield ()
        | Headers.Bad_req (c,s,headers,cookies) ->
           log (Req 0) (fun k -> k "not 200 status: %d (%s)" (c :> int) s);
           let res = Response.make_raw ~headers ~cookies ~code:c s in

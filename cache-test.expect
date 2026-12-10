@@ -1,0 +1,59 @@
+listening on http://127.0.0.1:8090
+=== Test 1: First request (MISS) ===
+1796862157.922382  1          0 Req0: GET "/status" from 127.0.0.1 response 200 after 0.336170ms
+HTTP/1.1 200 OK
+Content-Length: 33
+Age: 0
+X-Cache: MISS, stored
+ETag: "3a746c5af054d71d897522a6f20d76fe99da4c29"
+Cache-Control: max-age=3600
+Date: Thu, 10 Dec 2026 00:22:37 GMT
+
+This is a cacheable status page.
+
+=== Test 2: Second request (HIT) ===
+1796862157.934330  1          1 Req0: "/status" from 127.0.0.1 response 200 after 0.036001ms (cached)
+HTTP/1.1 200 OK
+Content-Length: 33
+Cache-Status: hit; ttl=0
+X-Cache: HIT
+Age: 0
+ETag: "3a746c5af054d71d897522a6f20d76fe99da4c29"
+Cache-Control: max-age=3600
+Date: Thu, 10 Dec 2026 00:22:37 GMT
+
+This is a cacheable status page.
+
+=== Test 3: Dynamic page ===
+1796862157.950206  1          2 Req0: GET "/dynamic" from 127.0.0.1 response 200 after 0.133038ms
+Dynamic page generated at Thu, 10 Dec 2026 00:22:37 GMT
+
+=== Test 4: Cache stats ===
+1796862157.959512  1          3 Req0: GET "/cache-stats" from 127.0.0.1 response 200 after 0.132084ms
+hits: 1
+misses: 3
+stores: 2
+evictions: 0
+invalidations: 0
+entries: 2
+bytes: 473
+hit_rate: 0.25
+
+=== Test 5: Invalidate ===
+1796862157.973770  1          4 Req0: GET "/invalidate" from 127.0.0.1 response 200 after 0.082970ms
+Cache invalidated at Thu, 10 Dec 2026 00:22:37 GMT
+
+=== Test 6: Cache stats after invalidation ===
+1796862157.986265  1          5 Req0: "/cache-stats" from 127.0.0.1 response 200 after 0.041962ms (cached)
+hits: 1
+misses: 3
+stores: 2
+evictions: 0
+invalidations: 0
+entries: 2
+bytes: 473
+hit_rate: 0.25
+
+=== Integration tests complete ===
+1796862157.987496  0         -1 Exc0: Signal -11: closing all clients
+

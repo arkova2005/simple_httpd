@@ -1,0 +1,33 @@
+echo:
+{meth=GET; host=localhost:8085;
+ headers=[User-Agent: test
+          Accept: */*
+          Host: localhost:8085];
+ path="/echo/?a=b&c=d"; body=""; path_components=["echo"];
+ query=["c","d";"a","b"]}
+(query: "c" = "d";"a" = "b")
+<!DOCTYPE html>
+<html><head><title>list directory "vfs"</title><meta charset="utf-8"><body><h2>Index of "/vfs"</h2><a href="/">parent directory</a><ul><li><a href="/vfs/a.txt">a.txt</a> (12b)<li><a href="/vfs/bar.html">bar.html</a><li><a href="/vfs/big">big</a> (1.48M)<li><a href="/vfs/foo.html">foo.html</a> (141b)<li><a href="/vfs/shell.html">shell.html</a><li><a href="/vfs/sub">sub</a> dir<li><a href="/vfs/test_out.txt">test_out.txt</a> (208b)<li><a href="/vfs/tyr.html">tyr.html</a></ul></body></html>hello
+world
+<!DOCTYPE html>
+<html><head><body><h2>funky:</h2><ul><li><a href="../">go up!!</a><li><a href="../foo.html">up/foo</a></ul><!DOCTYPE html>
+<html><head><title>list directory "dir"</title><meta charset="utf-8"><body><h2>Index of "/dir"</h2><a href="/">parent directory</a><ul><li><a href="/dir/a.txt">a.txt</a> (12b)<li><a href="/dir/bar.chaml">bar.chaml</a> (970b)<li><a href="/dir/big">big</a> (1.48M)<li><a href="/dir/foo.html">foo.html</a> (209b)<li><a href="/dir/shell.chaml">shell.chaml</a> (2.26k)<li><a href="/dir/sub">sub</a> dir<li><a href="/dir/tyr.chaml">tyr.chaml</a> (902b)</ul></body></html>hello
+world
+<!DOCTYPE html>
+<html>
+<head>
+
+</head>
+<body>
+  <h2>funky:</h2>
+
+  <ul>
+    <li>
+      <a href="../">go up!!</a>
+    </li>
+    <li>
+      <a href="../foo.html">up/foo</a>
+    </li>
+  </ul>
+</body>
+</html>

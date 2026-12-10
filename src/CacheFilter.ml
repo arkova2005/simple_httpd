@@ -174,7 +174,6 @@ let ensure_cache_control headers cc policy =
        headers
   | _ ->
      if Headers.(get Cache_Control headers) = None then
-       let cc = CacheControl.empty in
        Headers.set Headers.Cache_Control (CacheControl.to_string cc) headers
      else
        headers
@@ -325,9 +324,12 @@ and on_stale cache key (entry : ResponseCache.entry) req policy _now cache_strea
     let r_headers = r.Response.headers in
 
     if code = not_modified then
-      (* 304: serve cached body *)
+      (* 304: serve cached body, extend freshness *)
       let body = entry.ResponseCache.body in
       let now = Unix.gettimeofday () in
+      (* Extend the entry's TTL by updating stored_at *)
+      let updated_entry = { entry with ResponseCache.stored_at = now } in
+      ResponseCache.add cache key updated_entry;
       let age = int_of_float (now -. entry.ResponseCache.stored_at +. entry.ResponseCache.initial_age) in
       let age_str = string_of_int (max 0 age) in
       let headers =
