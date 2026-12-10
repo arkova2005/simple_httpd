@@ -198,7 +198,7 @@ let rec filter
     ?rules
     ?(ignore_cookies = false)
     ?(honor_request_cc = true)
-    ?(cache_streams_up_to = 256 * 1024)
+    ?(cache_streams_up_to = 0)
     () : Input.t Route.Filter.t =
 
   let cache = match cache with Some c -> c | None -> ResponseCache.create () in
@@ -221,6 +221,7 @@ let rec filter
        let resp_transform r =
          let headers = r.Response.headers in
          let headers = Headers.set Headers.Cache_Control "no-store" headers in
+         let headers = Headers.set Headers.X_Cache "MISS, bypassed" headers in
          { r with Response.headers = headers }
        in
        (req, resp_transform)

@@ -68,7 +68,7 @@ let hex_of_raw raw =
   done;
   Bytes.unsafe_to_string buf
 
-let of_string ?(algo = SHA1) ?(weak = false) s =
+let of_string ?(algo = SHA256) ?(weak = false) s =
   let hash =
     match algo with
     | MD5 ->
@@ -83,7 +83,7 @@ let of_string ?(algo = SHA1) ?(weak = false) s =
   in
   { weak; value = hex_of_raw hash }
 
-let hasher ?(algo = SHA1) () =
+let hasher ?(algo = SHA256) () =
   let open Digestif in
   match algo with
   | MD5 ->

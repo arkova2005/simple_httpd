@@ -43,7 +43,7 @@ val filter :
     @param honor_request_cc if [true], [Cache-Control: no-cache/no-store] in
       the request bypasses the cache.
     @param cache_streams_up_to maximum size in bytes for caching [Stream] bodies.
-      Default: 256 KB. Streams larger than this are not cached.
+      Default: 0 (disabled). Streams larger than this are not cached.
 
     The filter is a {{!Route.Filter.compose_cross}cross filter} and should be
     the outermost filter on the route.
