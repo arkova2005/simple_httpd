@@ -12,41 +12,44 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Start the caching server
-"$CACHING_BIN" --port $PORT &
+# Start the caching server (redirect its stdout log to stderr)
+"$CACHING_BIN" --port $PORT >&2 &
 SERVER_PID=$!
 sleep 1
 
+# Helper: strip CR and dynamic headers from curl output
+strip_headers() {
+  cat - | tr -d '\r' | grep -v '^ETag:' | grep -v '^Date:'
+}
+
 # Test 1: First request should be a MISS
 echo "=== Test 1: First request (MISS) ==="
-RESPONSE=$(curl -s -D- http://127.0.0.1:$PORT/status 2>/dev/null)
-echo "$RESPONSE" | head -20
+curl -s -D- http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -20
 echo ""
 
 # Test 2: Second request should be a HIT
 echo "=== Test 2: Second request (HIT) ==="
-RESPONSE2=$(curl -s -D- http://127.0.0.1:$PORT/status 2>/dev/null)
-echo "$RESPONSE2" | head -20
+curl -s -D- http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -20
 echo ""
 
 # Test 3: Dynamic page with TTL
 echo "=== Test 3: Dynamic page ==="
-curl -s http://127.0.0.1:$PORT/dynamic
+curl -s http://127.0.0.1:$PORT/dynamic 2>/dev/null | tr -d '\r' | sed 's/ at .*$/ at/'
 echo ""
 
 # Test 4: Cache stats
 echo "=== Test 4: Cache stats ==="
-curl -s http://127.0.0.1:$PORT/cache-stats
+curl -s http://127.0.0.1:$PORT/cache-stats 2>/dev/null | tr -d '\r'
 echo ""
 
 # Test 5: Invalidate
 echo "=== Test 5: Invalidate ==="
-curl -s http://127.0.0.1:$PORT/invalidate
+curl -s http://127.0.0.1:$PORT/invalidate 2>/dev/null | tr -d '\r' | sed 's/ at .*$/ at/'
 echo ""
 
 # Test 6: Cache stats after invalidation
 echo "=== Test 6: Cache stats after invalidation ==="
-curl -s http://127.0.0.1:$PORT/cache-stats
+curl -s http://127.0.0.1:$PORT/cache-stats 2>/dev/null | tr -d '\r'
 echo ""
 
 echo "=== Integration tests complete ==="

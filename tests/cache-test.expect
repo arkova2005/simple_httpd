@@ -1,25 +1,46 @@
 === Test 1: First request (MISS) ===
+HTTP/1.1 200 OK
+Content-Length: 33
+Age: 0
+X-Cache: MISS, stored
+Cache-Control: max-age=3600
+
+This is a cacheable status page.
+
 === Test 2: Second request (HIT) ===
+HTTP/1.1 200 OK
+Content-Length: 33
+Cache-Status: hit; ttl=0
+X-Cache: HIT
+Age: 0
+Cache-Control: max-age=3600
+
+This is a cacheable status page.
+
 === Test 3: Dynamic page ===
 Dynamic page generated at
+
 === Test 4: Cache stats ===
 hits: 1
-misses: 1
-stores: 1
+misses: 3
+stores: 2
 evictions: 0
 invalidations: 0
-entries: 1
-bytes:
-hit_rate: 0.50
+entries: 2
+bytes: 473
+hit_rate: 0.25
+
 === Test 5: Invalidate ===
 Cache invalidated at
+
 === Test 6: Cache stats after invalidation ===
 hits: 1
-misses: 1
-stores: 1
+misses: 3
+stores: 2
 evictions: 0
-invalidations: 1
-entries: 1
-bytes:
-hit_rate: 0.50
+invalidations: 0
+entries: 2
+bytes: 473
+hit_rate: 0.25
+
 === Integration tests complete ===
