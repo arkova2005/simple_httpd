@@ -10,7 +10,7 @@ This is a cacheable status page.
 === Test 2: Second request (HIT) ===
 HTTP/1.1 200 OK
 Content-Length: 33
-Cache-Status: hit; ttl=0
+Cache-Status: hit; ttl=3600
 X-Cache: HIT
 Age: 0
 Cache-Control: max-age=3600

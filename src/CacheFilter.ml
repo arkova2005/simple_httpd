@@ -166,9 +166,13 @@ let ensure_date headers now =
 
 let ensure_cache_control headers cc policy =
   match policy with
-  | Override { public; _ } ->
+  | Override { public; ttl; _ } ->
      let cc = if public then { cc with CacheControl.public = true; private_ = false }
               else { cc with public = false; private_ = true }
+     in
+     let cc = match ttl with
+       | Some t -> { cc with CacheControl.max_age = Some (int_of_float t) }
+       | None -> cc
      in
      Headers.set Headers.Cache_Control (CacheControl.to_string cc)
        headers
@@ -290,9 +294,18 @@ and build_hit_response (entry : ResponseCache.entry) =
 
   let headers = Headers.set Headers.Age age_str headers in
   let headers = Headers.set Headers.X_Cache "HIT" headers in
+  let freshness =
+    let cc = entry.ResponseCache.cc in
+    let headers = entry.ResponseCache.headers in
+    CacheControl.freshness_lifetime ~shared:true cc ~headers
+  in
+  let remaining_ttl = match freshness with
+    | Some f -> max 0 (int_of_float (f -. float age))
+    | None -> 0
+  in
   let headers =
     Headers.set Headers.Cache_Status
-      (Printf.sprintf "hit; ttl=%d" (max 0 age)) headers
+      (Printf.sprintf "hit; ttl=%d" remaining_ttl) headers
   in
   let headers = Headers.set Headers.Content_Length (string_of_int (String.length body)) headers in
 
