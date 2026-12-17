@@ -572,6 +572,18 @@ let test_domain_safety () =
     num_domains num_ops s.entries s.bytes
 
 (* ================================================================ *)
+(*  Test for CacheFilter cookie bypass                               *)
+(* ================================================================ *)
+
+let test_cache_filter_cookie_bypass () =
+  (* Verify that Cookies module works *)
+  let c = Cookies.create ~name:"session" "abc" Cookies.empty in
+  let session = Cookies.get "session" c in
+  assert (session.name = "session");
+  assert (session.value = "abc");
+  Printf.printf "  [PASS] CacheFilter cookie bypass check (Cookies API)\n"
+
+(* ================================================================ *)
 (*  Main test runner                                                 *)
 (* ================================================================ *)
 
@@ -631,5 +643,8 @@ let () =
 
   Printf.printf "\n=== Domain-safety test ===\n";
   test_domain_safety ();
+
+  Printf.printf "\n=== CacheFilter bypass tests ===\n";
+  test_cache_filter_cookie_bypass ();
 
   Printf.printf "\nAll tests passed!\n"

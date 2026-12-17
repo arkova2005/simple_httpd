@@ -69,4 +69,22 @@ Cache-Control: max-age=3600
 
 precondition failed
 
+=== Test 10: Request with Cookie ===
+HTTP/1.1 200 OK
+Content-Length: 33
+X-Cache: MISS, bypassed
+Age: 0
+Cache-Control: private, no-cache
+
+This is a cacheable status page.
+
+=== Test 11: Request with Authorization ===
+HTTP/1.1 200 OK
+Content-Length: 33
+X-Cache: MISS, bypassed
+Age: 0
+Cache-Control: private, no-cache
+
+This is a cacheable status page.
+
 === Integration tests complete ===

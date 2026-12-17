@@ -234,7 +234,7 @@ let rec filter
     (* Check request bypass conditions *)
     let should_bypass =
       (not ignore_cookies) &&
-      (List.exists (fun (k, _) -> Headers.eq k Headers.Cookie) headers)
+      (Request.cookies req <> [])
     in
     let should_bypass =
       should_bypass ||

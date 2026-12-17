@@ -69,4 +69,14 @@ echo "=== Test 9: If-Match mismatch ==="
 curl -s -D- -H 'If-Match: "wrong"' http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -20
 echo ""
 
+# Test 10: Request with Cookie → bypassed
+echo "=== Test 10: Request with Cookie ==="
+curl -s -D- -H 'Cookie: session=abc' http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -10
+echo ""
+
+# Test 11: Request with Authorization → bypassed
+echo "=== Test 11: Request with Authorization ==="
+curl -s -D- -H 'Authorization: Bearer token123' http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -10
+echo ""
+
 echo "=== Integration tests complete ==="
