@@ -52,4 +52,21 @@ echo "=== Test 6: Cache stats after invalidation ==="
 curl -s http://127.0.0.1:$PORT/cache-stats 2>/dev/null | tr -d '\r'
 echo ""
 
+# Test 7: Fresh HIT with matching If-None-Match → 304
+echo "=== Test 7: Conditional request (matching ETag) ==="
+RAW=$(curl -s -D- http://127.0.0.1:$PORT/status 2>/dev/null)
+ETAG=$(echo "$RAW" | grep -i '^ETag:' | sed 's/^ETag: *//i' | tr -d '\r' | head -1)
+curl -s -D- -H "If-None-Match: $ETAG" http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -20
+echo ""
+
+# Test 8: Fresh HIT with non-matching If-None-Match → 200
+echo "=== Test 8: Conditional request (non-matching ETag) ==="
+curl -s -D- -H 'If-None-Match: "nonexistent"' http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -20
+echo ""
+
+# Test 9: If-Match mismatch → 412
+echo "=== Test 9: If-Match mismatch ==="
+curl -s -D- -H 'If-Match: "wrong"' http://127.0.0.1:$PORT/status 2>/dev/null | strip_headers | head -20
+echo ""
+
 echo "=== Integration tests complete ==="

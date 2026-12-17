@@ -272,7 +272,7 @@ let rec filter
     match ResponseCache.find cache key ~req_headers:headers with
     | `Fresh entry ->
        (* Cache HIT - fresh entry *)
-       let resp = build_hit_response entry in
+       let resp = build_hit_response req entry in
        raise (Route.Filter.Reply resp)
     | `Stale entry ->
        (* Stale entry - revalidate *)
@@ -281,40 +281,68 @@ let rec filter
        on_miss cache key req policy' now ignore_cookies cache_streams_up_to
 
 (* Build a HIT response from a cache entry *)
-and build_hit_response (entry : ResponseCache.entry) =
+and build_hit_response req (entry : ResponseCache.entry) =
   (* Evaluate conditions *)
   let body = entry.ResponseCache.body in
   let code = entry.ResponseCache.code in
   let headers = entry.ResponseCache.headers in
   let now = Unix.gettimeofday () in
 
-  (* Build response with cache headers *)
+  (* Check conditional headers on fresh hit (RFC 9111 §4.3.1) *)
+  let req_headers = Request.headers req in
+  let meth = Request.meth req in
   let age = int_of_float (now -. entry.ResponseCache.stored_at +. entry.ResponseCache.initial_age) in
   let age_str = string_of_int (max 0 age) in
+  match ETag.evaluate ~meth ~req_headers
+    ~etag:entry.ResponseCache.etag
+    ~last_modified:entry.ResponseCache.last_modified
+    ~exists:true
+  with
+  | ETag.Not_modified ->
+     let r_headers = headers in
+     let r_headers = Headers.set Headers.Age age_str r_headers in
+     let r_headers = Headers.set Headers.X_Cache "HIT" r_headers in
+     let freshness =
+       CacheControl.freshness_lifetime ~shared:true entry.ResponseCache.cc
+         ~headers:entry.ResponseCache.headers
+     in
+     let remaining_ttl = match freshness with
+       | Some f -> max 0 (int_of_float (f -. float age))
+       | None -> 0
+     in
+     let r_headers =
+       Headers.set Headers.Cache_Status
+         (Printf.sprintf "hit; ttl=%d" remaining_ttl) r_headers
+     in
+     let r_headers = Headers.set Headers.Content_Length "0" r_headers in
+     Response.make_void ~headers:r_headers ~code:not_modified ()
+  | ETag.Precondition_failed ->
+     Response.make_raw ~headers ~code:precondition_failed "precondition failed\n"
+  | ETag.Proceed ->
+     (* Build response with cache headers *)
+     let headers = Headers.set Headers.Age age_str headers in
+     let headers = Headers.set Headers.X_Cache "HIT" headers in
+     let freshness =
+       let cc = entry.ResponseCache.cc in
+       let headers = entry.ResponseCache.headers in
+       CacheControl.freshness_lifetime ~shared:true cc ~headers
+     in
+     let remaining_ttl = match freshness with
+       | Some f -> max 0 (int_of_float (f -. float age))
+       | None -> 0
+     in
+     let headers =
+       Headers.set Headers.Cache_Status
+         (Printf.sprintf "hit; ttl=%d" remaining_ttl) headers
+     in
+     let headers = Headers.set Headers.Content_Length (string_of_int (String.length body)) headers in
 
-  let headers = Headers.set Headers.Age age_str headers in
-  let headers = Headers.set Headers.X_Cache "HIT" headers in
-  let freshness =
-    let cc = entry.ResponseCache.cc in
-    let headers = entry.ResponseCache.headers in
-    CacheControl.freshness_lifetime ~shared:true cc ~headers
-  in
-  let remaining_ttl = match freshness with
-    | Some f -> max 0 (int_of_float (f -. float age))
-    | None -> 0
-  in
-  let headers =
-    Headers.set Headers.Cache_Status
-      (Printf.sprintf "hit; ttl=%d" remaining_ttl) headers
-  in
-  let headers = Headers.set Headers.Content_Length (string_of_int (String.length body)) headers in
-
-  if body = "" then
-    Response.make_void ~headers ~code ()
-  else if code = not_modified then
-    Response.make_void ~headers ~code ()
-  else
-    Response.make_raw ~headers ~code body
+     if body = "" then
+       Response.make_void ~headers ~code ()
+     else if code = not_modified then
+       Response.make_void ~headers ~code ()
+     else
+       Response.make_raw ~headers ~code body
 
 (* Handle a stale entry - revalidate with handler *)
 and on_stale cache key (entry : ResponseCache.entry) req policy _now cache_streams_up_to =
